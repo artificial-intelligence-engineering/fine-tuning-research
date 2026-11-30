@@ -243,4 +243,12 @@ In [`step7_trainer.py`](./step7_trainer.py), we chose **Batch Gradient Descent (
 
 **Why Batch GD here:** With only 6 training examples and 4 parameters, a full pass takes microseconds, and Batch GD lets you observe a clean, predictable convergence curve across epochs. In real-world deep learning and LLM training, **mini-batch SGD** (typically paired with AdamW) is always used instead.
 
+### About `model.json`
+
+[`model.json`](./model.json) is the **output artifact** of training, storing the converged `weights` and `bias`:
+
+- **Initial weights are not read from `model.json`:** every run of `python3 main.py` starts fresh from `initialize_parameters()` in [`step2_initialize.py`](./step2_initialize.py) (`w₁=0.3, w₂=-0.7, w₃=0.1, b=0.0`) and **overwrites** `model.json` once training finishes.
+- **Pre-populated in the repo:** committing the trained `model.json` allows you to run standalone inference (`python3 step8_inference.py`) right away without having to run `main.py` first.
+
+
 
