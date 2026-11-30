@@ -1,9 +1,18 @@
 """Step 7: Epoch training loop (Batch Gradient Descent until convergence)."""
 
+import json
+from pathlib import Path
+
 from step1_dataset import Sample
 from step4_predict import predict
 from step5_loss import mean_squared_error, squared_error
 from step6_optimizer import apply_gradient_descent, compute_gradients
+
+
+def save_model(model_path: str | Path, weights: list[float], bias: float) -> None:
+    """Persist trained weights and bias to a JSON file."""
+    payload = {"weights": weights, "bias": bias}
+    Path(model_path).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
 def train(
