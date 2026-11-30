@@ -6,8 +6,8 @@ from step1_dataset import load_dataset
 from step2_initialize import initialize_parameters
 from step4_predict import predict
 from step5_loss import squared_error
-from step7_trainer import train
-from step8_inference import run_inference
+from step7_trainer import save_model, train
+from step8_inference import load_model, run_inference
 
 
 def format_params(weights: list[float], bias: float) -> str:
@@ -16,7 +16,9 @@ def format_params(weights: list[float], bias: float) -> str:
 
 
 def main() -> None:
-    dataset_path = Path(__file__).parent / "dataset.csv"
+    base_dir = Path(__file__).parent
+    dataset_path = base_dir / "dataset.csv"
+    model_path = base_dir / "model.json"
 
     # Step 1: Load dataset
     samples = load_dataset(dataset_path)
@@ -49,9 +51,11 @@ def main() -> None:
     for epoch, mse in history:
         print(f"  Epoch {epoch:>4d} | MSE = {mse:.6f}")
 
-    # Step 8: Converged parameters and inference
-    print(f"\n[Step 8] Learned parameters: {format_params(trained_weights, trained_bias)}\n")
-    run_inference(trained_weights, trained_bias)
+    # Step 8: Persist learned parameters to model.json, then run inference
+    save_model(model_path, trained_weights, trained_bias)
+    loaded_weights, loaded_bias = load_model(model_path)
+    print(f"\n[Step 8] Learned parameters saved to {model_path.name}: {format_params(loaded_weights, loaded_bias)}\n")
+    run_inference(loaded_weights, loaded_bias)
 
 
 if __name__ == "__main__":

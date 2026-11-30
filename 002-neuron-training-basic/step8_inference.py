@@ -1,8 +1,17 @@
-"""Step 8: Inference using the trained neuron."""
+"""Step 8: Inference using the trained neuron (loads weights from model.json)."""
+
+import json
+from pathlib import Path
 
 from step4_predict import predict
 
 THRESHOLD = 0.5
+
+
+def load_model(model_path: str | Path) -> tuple[list[float], float]:
+    """Load trained weights and bias from a JSON file."""
+    data = json.loads(Path(model_path).read_text(encoding="utf-8"))
+    return list(data["weights"]), float(data["bias"])
 
 
 def run_inference(weights: list[float], bias: float) -> None:
@@ -20,3 +29,9 @@ def run_inference(weights: list[float], bias: float) -> None:
         z, y_hat = predict(inputs, weights, bias)
         decision = "VACATION" if y_hat >= THRESHOLD else "STAY HOME"
         print(f"{label:<30} {str(inputs):<11} {z:>7.2f} {y_hat:>7.2f}  {decision}")
+
+
+if __name__ == "__main__":
+    default_model = Path(__file__).parent / "model.json"
+    loaded_weights, loaded_bias = load_model(default_model)
+    run_inference(loaded_weights, loaded_bias)

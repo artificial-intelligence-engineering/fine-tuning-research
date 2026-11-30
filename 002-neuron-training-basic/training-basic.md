@@ -189,14 +189,21 @@ The entire 8-step training pipeline is implemented in pure Python (standard libr
 | [`step4_predict.py`](./step4_predict.py) | **Step 4:** Forward pass computing `(z, y_hat)`. |
 | [`step5_loss.py`](./step5_loss.py) | **Step 5:** Squared error `(y_hat - y_true)^2` and epoch Mean Squared Error (MSE). |
 | [`step6_optimizer.py`](./step6_optimizer.py) | **Step 6:** Computes gradients via the chain rule and applies `w <- w - eta * d_error/d_w`. |
-| [`step7_trainer.py`](./step7_trainer.py) | **Step 7:** Runs the Batch Gradient Descent loop over epochs until convergence or `max_epochs`. |
-| [`step8_inference.py`](./step8_inference.py) | **Step 8:** Evaluates the trained neuron on the four benchmark vacation scenarios. |
-| [`main.py`](./main.py) | Orchestrates Steps 1–8 end-to-end and prints training progress and final predictions. |
+| [`step7_trainer.py`](./step7_trainer.py) | **Step 7:** Runs the Batch Gradient Descent loop over epochs until convergence or `max_epochs`, and saves the learned parameters via `save_model()`. |
+| [`step8_inference.py`](./step8_inference.py) | **Step 8:** Loads the trained parameters from `model.json` via `load_model()` and evaluates the four benchmark vacation scenarios (can also be run standalone). |
+| [`model.json`](./model.json) | Persisted model artifact (`weights` and `bias`) generated after training. |
+| [`main.py`](./main.py) | Orchestrates Steps 1–8 end-to-end, saves `model.json`, and prints training progress and final predictions. |
 
 ### Running the Pipeline
 
 ```bash
 python3 main.py
+```
+
+Or, once `model.json` has been generated, run inference standalone without retraining:
+
+```bash
+python3 step8_inference.py
 ```
 
 Expected output:
