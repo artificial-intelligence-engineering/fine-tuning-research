@@ -249,6 +249,8 @@ In [`step7_trainer.py`](./step7_trainer.py), we chose **Batch Gradient Descent (
 
 - **Initial weights are not read from `model.json`:** every run of `python3 main.py` starts fresh from `initialize_parameters()` in [`step2_initialize.py`](./step2_initialize.py) (`w₁=0.3, w₂=-0.7, w₃=0.1, b=0.0`) and **overwrites** `model.json` once training finishes.
 - **Pre-populated in the repo:** committing the trained `model.json` allows you to run standalone inference (`python3 step8_inference.py`) right away without having to run `main.py` first.
+- **Is `model.json` a checkpoint?** In practice, yes — it is the **final inference checkpoint** (a snapshot of the learned model weights at epoch 5000). Strictly speaking in deep learning / LLM terminology, a full **training checkpoint** also saves the optimizer state (e.g., AdamW moments), epoch/step counter, and learning-rate scheduler so training can resume mid-run; because `model.json` stores only `weights` and `bias`, it is more precisely a **final model weights** file (though with stateless Batch GD, loading those weights would also suffice to resume training).
+
 
 
 
