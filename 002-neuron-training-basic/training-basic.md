@@ -173,3 +173,67 @@ LLM frontier        → Shampoo / Muon
 **The key intuition:** all of them solve the exact same problem — *"adjust `w` in the direction that lowers the error"* — but they differ in two choices: **what data** you compute the gradient on (full dataset vs. mini-batches) and **what gradient history** you remember (none → SGD; velocity → momentum; variance → RMSProp/Adam; matrix structure → Shampoo).
 
 **For your vacation neuron:** with 4 parameters and 6 examples, simple Batch Gradient Descent is plenty — the error converges in just a few iterations. Adam is only justified when there are millions of parameters and complex error landscapes.
+
+---
+
+## Pure Python Implementation (Modular Pipeline)
+
+The entire 8-step training pipeline is implemented in pure Python (standard library only: `csv`, `math`, `random`, `pathlib`) with one module per phase and an orchestrator script:
+
+| File | Role in the Pipeline |
+| :--- | :--- |
+| [`dataset.csv`](./dataset.csv) | Separate training dataset with the 6 past decisions (`x1_money, x2_weather, x3_partner, y_true`). |
+| [`step1_dataset.py`](./step1_dataset.py) | **Step 1:** Loads `dataset.csv` into `((x1, x2, x3), y_true)` tuples. |
+| [`step2_initialize.py`](./step2_initialize.py) | **Step 2:** Initializes `w1, w2, w3, b` (defaults to the diagram's `0.3, -0.7, 0.1, 0.0`, or random weights). |
+| [`step3_neuron.py`](./step3_neuron.py) | **Step 3:** Core perceptron math (`weighted_sum`, `sigmoid`, `sigmoid_derivative`). |
+| [`step4_predict.py`](./step4_predict.py) | **Step 4:** Forward pass computing `(z, y_hat)`. |
+| [`step5_loss.py`](./step5_loss.py) | **Step 5:** Squared error `(y_hat - y_true)^2` and epoch Mean Squared Error (MSE). |
+| [`step6_optimizer.py`](./step6_optimizer.py) | **Step 6:** Computes gradients via the chain rule and applies `w <- w - eta * d_error/d_w`. |
+| [`step7_trainer.py`](./step7_trainer.py) | **Step 7:** Runs the Batch Gradient Descent loop over epochs until convergence or `max_epochs`. |
+| [`step8_inference.py`](./step8_inference.py) | **Step 8:** Evaluates the trained neuron on the four benchmark vacation scenarios. |
+| [`main.py`](./main.py) | Orchestrates Steps 1–8 end-to-end and prints training progress and final predictions. |
+
+### Running the Pipeline
+
+```bash
+python3 main.py
+```
+
+Expected output:
+
+```text
+[Step 1] Loaded 6 training examples from dataset.csv
+[Step 2] Initial parameters: w1=0.30, w2=-0.70, w3=0.10, b=0.00
+[Steps 3-5] Before training on (1, 1, 1) (y=1): z=-0.30, y_hat=0.43, error=0.3300
+
+[Steps 6-7] Training with Batch Gradient Descent (lr=0.5)...
+  Epoch    1 | MSE = 0.267357
+  Epoch  500 | MSE = 0.043655
+  Epoch 1000 | MSE = 0.024129
+  ...
+  Epoch 5000 | MSE = 0.004357
+
+[Step 8] Learned parameters: w1=4.65, w2=4.65, w3=9.87, b=-7.03
+
+Scenario                       Inputs            z   y_hat  Decision
+------------------------------------------------------------------------
+Everything in favor            (1, 1, 1)     12.14    1.00  VACATION
+Money + weather, partner no    (1, 1, 0)      2.27    0.91  VACATION
+Only partner wants to go       (0, 0, 1)      2.84    0.94  VACATION
+Nothing in favor               (0, 0, 0)     -7.03    0.00  STAY HOME
+```
+
+### Design Decision: Batch GD vs. SGD
+
+In [`step7_trainer.py`](./step7_trainer.py), we chose **Batch Gradient Descent (Batch GD)** over **Stochastic Gradient Descent (SGD)**. The difference is how often the weights (`w₁, w₂, w₃, b`) are updated inside each epoch:
+
+- **Batch GD (used here):** Processes **all** rows in `dataset.csv` (all 6 examples), averages their gradients, and performs **1 parameter update per epoch**.
+  - *Pros:* Smooth, deterministic, monotonically decreasing MSE curve.
+  - *Cons:* Impractical on large datasets (millions of rows) because each step requires a full pass.
+- **SGD / Mini-batch SGD:** Updates the parameters **after every single row** (or after each small mini-batch of rows), performing `N` updates per epoch.
+  - *Pros:* Much faster on large datasets; gradient noise helps escape shallow local minima.
+  - *Cons:* The loss curve zigzags slightly from step to step rather than descending smoothly.
+
+**Why Batch GD here:** With only 6 training examples and 4 parameters, a full pass takes microseconds, and Batch GD lets you observe a clean, predictable convergence curve across epochs. In real-world deep learning and LLM training, **mini-batch SGD** (typically paired with AdamW) is always used instead.
+
+
