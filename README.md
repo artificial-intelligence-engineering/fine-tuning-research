@@ -1,6 +1,14 @@
-# fine-tuning-research
+# Neural Networks Research
 
-Research on Fine-Tuning and Adaptation of Foundation LLMs.
+Foundations of Neural Networks, from a single perceptron to Fine-Tuning and Adaptation of Foundation LLMs.
+
+## Neural Network Fundamentals
+
+| Module | Topic | Key Files | Description |
+| :--- | :--- | :--- | :--- |
+| [`001-neuron-basic`](./001-neuron-basic/neuron.md) | **Artificial Neuron (Perceptron)** | [`neuron.md`](./001-neuron-basic/neuron.md), [`neuron.py`](./001-neuron-basic/neuron.py) | Explains inputs, weights, bias, weighted sum, and sigmoid activation with a hand-drawn diagram and pure Python implementation. |
+| [`002-neuron-training-basic`](./002-neuron-training-basic/training-basic.md) | **Perceptron Training** | [`training-basic.md`](./002-neuron-training-basic/training-basic.md), [`main.py`](./002-neuron-training-basic/main.py) | Breaks down the 8-step training loop (dataset, initialization, loss, Batch Gradient Descent, epochs) and persists the learned checkpoint to [`model.json`](./002-neuron-training-basic/model.json). |
+| [`003-neuron-serving-basic`](./003-neuron-serving-basic/serving-model-basic.md) | **Model Serving (REST API)** | [`serving-model-basic.md`](./003-neuron-serving-basic/serving-model-basic.md), [`server.py`](./003-neuron-serving-basic/server.py) | Serves the trained `model.json` checkpoint over HTTP (`GET /health`, `POST /predict`) in pure Python with [`client.py`](./003-neuron-serving-basic/client.py) and [`test.sh`](./003-neuron-serving-basic/test.sh). |
 
 ## Fine-Tuning Techniques
 
