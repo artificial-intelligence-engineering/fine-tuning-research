@@ -135,3 +135,35 @@ Output Layer         → Sigmoid (binary), Softmax (multi-class), Linear (regres
 **Why the choice matters:** the activation decides whether the gradient can flow backward during training (as shown in the training diagram). Sigmoid and tanh saturate — which is why ReLU and its family (GELU, SwiGLU) dominate in deep networks: they preserve a useful slope and make it possible to train hundreds of layers.
 
 **For your vacation neuron:** sigmoid was the right choice — it turns `z` into an interpretable probability for a binary decision. If you had used ReLU, `ŷ` could come out as `4.0` instead of `0.98`, with no clear threshold.
+
+---
+
+## Pure Python Implementation (`neuron.py`)
+
+You can run this exact neuron without any external libraries (only Python's built-in `math` module) in [`neuron.py`](./neuron.py).
+
+### How the Code Maps to the Diagram
+
+- **Parameters (`WEIGHTS`, `BIAS`, `THRESHOLD`):** Hardcodes the 4 learned parameters (`w₁ = 2.0`, `w₂ = 1.5`, `w₃ = 3.0`, `b = -2.5`) and the `0.5` decision threshold.
+- **`weighted_sum(inputs, weights, bias)`:** Computes `z = x₁·w₁ + x₂·w₂ + x₃·w₃ + b` using `zip` and `sum`.
+- **`sigmoid(z)`:** Applies `1.0 / (1.0 + math.exp(-z))` to squash `z` into a probability between `0` and `1`.
+- **`predict(inputs)`:** Runs the weighted sum + sigmoid activation and compares `ŷ >= 0.5` to return `(z, y_hat, decision)`.
+- **`main()`:** Evaluates the four vacation scenarios from the table above and prints the results.
+
+### Running the Example
+
+```bash
+python3 neuron.py
+```
+
+Expected output:
+
+```text
+Scenario                       Inputs           z   y_hat  Decision
+----------------------------------------------------------------------
+Everything in favor            (1, 1, 1)      4.0    0.98  VACATION
+Money + weather, partner no    (1, 1, 0)      1.0    0.73  VACATION
+Only partner wants to go       (0, 0, 1)      0.5    0.62  VACATION
+Nothing in favor               (0, 0, 0)     -2.5    0.08  STAY HOME
+```
+
