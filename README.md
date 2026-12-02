@@ -6,9 +6,10 @@ Foundations of Neural Networks, from a single perceptron to Fine-Tuning and Adap
 
 | Module | Topic | Description |
 | :--- | :--- | :--- |
-| [`001-neuron-basic`](./001-neuron-basic/neuron.md) | **Artificial Neuron (Perceptron)** | Explains inputs, weights, bias, weighted sum, and sigmoid activation with a hand-drawn diagram and pure Python implementation ([`neuron.py`](./001-neuron-basic/neuron.py)). |
-| [`002-neuron-training-basic`](./002-neuron-training-basic/training-basic.md) | **Perceptron Training** | Breaks down the 8-step training loop (dataset, initialization, loss, Batch Gradient Descent, epochs) in [`main.py`](./002-neuron-training-basic/main.py) and persists the learned checkpoint to [`model.json`](./002-neuron-training-basic/model.json). |
-| [`003-neuron-serving-basic`](./003-neuron-serving-basic/serving-model-basic.md) | **Model Serving (REST API)** | Serves the trained `model.json` checkpoint over HTTP (`GET /health`, `POST /predict`) in pure Python ([`server.py`](./003-neuron-serving-basic/server.py)) with [`client.py`](./003-neuron-serving-basic/client.py) and [`test.sh`](./003-neuron-serving-basic/test.sh). |
+| [`001-neuron-basic`](./001-neuron-basic/README.md) | **Artificial Neuron (Perceptron)** | Explains inputs, weights, bias, weighted sum, and sigmoid activation with a hand-drawn diagram and pure Python implementation ([`neuron.py`](./001-neuron-basic/neuron.py)). |
+| [`002-neuron-training-basic`](./002-neuron-training-basic/README.md) | **Perceptron Training** | Breaks down the 8-step training loop (dataset, initialization, loss, Batch Gradient Descent, epochs) in [`main.py`](./002-neuron-training-basic/main.py) and persists the learned checkpoint to [`model.json`](./002-neuron-training-basic/model.json). |
+| [`003-neuron-serving-basic`](./003-neuron-serving-basic/README.md) | **Model Serving (REST API)** | Serves the trained `model.json` checkpoint over HTTP (`GET /health`, `POST /predict`) in pure Python ([`server.py`](./003-neuron-serving-basic/server.py)) with [`client.py`](./003-neuron-serving-basic/client.py) and [`test.sh`](./003-neuron-serving-basic/test.sh). |
+| [`004-neural-network-basic`](./004-neural-network-basic/README.md) | **Multi-Layer Neural Network (MLP)** | Shows why a single neuron hits a linear-separability wall (XOR/combined rules) and solves it with a `3 → 4 → 3 → 1` network trained via backpropagation in pure Python. |
 
 ## Fine-Tuning Techniques
 
