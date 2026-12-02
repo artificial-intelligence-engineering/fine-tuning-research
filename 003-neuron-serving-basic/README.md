@@ -1,5 +1,7 @@
 # Serving a Basic Neuron Model over a REST API
 
+![Model Serving via REST API](./images/serving_model_rest.png)
+
 Once a model is trained and its weights are saved to an inference checkpoint ([`model.json`](../002-neuron-training-basic/model.json)), **model serving** is the step that exposes that trained model over a network interface (typically HTTP/REST) so external applications can send inputs and receive predictions in real time.
 
 Because this model is a single perceptron (3 weights and 1 bias), we can serve it cleanly in **pure Python** using only the standard library (`http.server`, `json`, `math`, `urllib.request`) — zero external frameworks required.
