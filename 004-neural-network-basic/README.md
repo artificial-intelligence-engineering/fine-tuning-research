@@ -4,7 +4,7 @@
 
 **Core question:** *What happens when a decision can no longer be expressed as a single weighted sum?*
 
-In [`001-neuron-basic`](../001-neuron-basic/neuron.md), a single neuron combines **money**, **weather**, and **partner's preference** into one weighted sum. In [`002-neuron-training-basic`](../002-neuron-training-basic/training-basic.md), it learns those 4 parameters from data. Here in `004-neural-network-basic`, we keep the exact same three inputs, but introduce a rule that **combines conditions**—and proves why a single neuron hits a mathematical wall.
+In [`001-neuron-basic`](../001-neuron-basic/README.md), a single neuron combines **money**, **weather**, and **partner's preference** into one weighted sum. In [`002-neuron-training-basic`](../002-neuron-training-basic/README.md), it learns those 4 parameters from data. Here in `004-neural-network-basic`, we keep the exact same three inputs, but introduce a rule that **combines conditions**—and proves why a single neuron hits a mathematical wall.
 
 ---
 
@@ -164,7 +164,7 @@ Hidden layers use **ReLU** (`max(0, z)`), and the output layer uses **Sigmoid** 
 
 ## 6. Training & Comparison Plan
 
-Keeping the pure-Python approach from [`002-neuron-training-basic`](../002-neuron-training-basic/training-basic.md), training a multi-layer network follows the same core loop:
+Keeping the pure-Python approach from [`002-neuron-training-basic`](../002-neuron-training-basic/README.md), training a multi-layer network follows the same core loop:
 
 1. Load the 8 training examples.
 2. Initialize weights and biases with a reproducible random seed.
@@ -186,7 +186,7 @@ Keeping the pure-Python approach from [`002-neuron-training-basic`](../002-neuro
 
 ## Pure Python Implementation (Modular Pipeline)
 
-Following the exact modular structure of [`002-neuron-training-basic`](../002-neuron-training-basic/training-basic.md), the entire comparison and backpropagation pipeline is implemented in pure Python (standard library only: `csv`, `json`, `math`, `random`, `pathlib`):
+Following the exact modular structure of [`002-neuron-training-basic`](../002-neuron-training-basic/README.md), the entire comparison and backpropagation pipeline is implemented in pure Python (standard library only: `csv`, `json`, `math`, `random`, `pathlib`):
 
 | File | Role in the Pipeline |
 | :--- | :--- |

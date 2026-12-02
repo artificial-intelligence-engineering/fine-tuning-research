@@ -1,4 +1,4 @@
-"""Pure Python implementation of the artificial neuron (perceptron) from neuron.md.
+"""Pure Python implementation of the artificial neuron (perceptron) from README.md.
 
 Uses only the Python standard library (zero external dependencies).
 """
