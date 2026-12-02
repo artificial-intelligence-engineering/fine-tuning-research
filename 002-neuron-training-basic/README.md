@@ -8,6 +8,25 @@ Here is the training diagram explained piece by piece, following the 8 numbered 
 
 In the first diagram, the neuron already "knew" how to decide because we gave it the weights by hand (`w₁ = 2.0`, `w₂ = 1.5`, `w₃ = 3.0`, `b = −2.5`). The question this second diagram answers is: **where do those numbers come from?** Answer: from **training** — an automatic loop where the neuron starts knowing nothing and keeps adjusting its 4 parameters until its predictions match reality.
 
+## Types of Machine Learning (Where Does This Perceptron Fit?)
+
+Before diving into the 8 training steps, it helps to place this exercise on the map of Machine Learning paradigms. Models generally learn in one of four ways:
+
+1. **Supervised Learning *(used here in `002`)*:** The model learns from labeled examples `(x, y)`—every input `x` comes paired with its known true answer `y`. The model makes a prediction `ŷ`, measures the error against `y`, and adjusts its parameters.
+   - *Two main flavors:* **Classification** (predicting discrete categories like `VACATION` vs. `STAY HOME`) and **Regression** (predicting continuous numbers like a house price).
+2. **Unsupervised Learning:** The model receives **only** inputs `x`, with no `y` labels at all. Its goal is to discover hidden structure, groupings, or patterns in the data (e.g., customer segmentation via *clustering*, or dimensionality reduction like PCA).
+3. **Self-Supervised Learning:** No human-written labels are needed; the supervision signal is generated automatically from the data itself. For example, LLMs are pre-trained by hiding the next word in a sentence and learning to predict it from the preceding words.
+4. **Reinforcement Learning (RL):** An agent interacts with an environment, tries actions, and learns from **rewards or penalties** rather than explicit `(x, y)` answer keys (e.g., game-playing AI, robotics, and aligning LLMs with human preferences via RLHF).
+
+| Paradigm | Training Data | Goal | Classic Example | Where in This Repo |
+| :--- | :--- | :--- | :--- | :--- |
+| **Supervised Learning** | Labeled pairs `(x, y)` | Predict `y` from `x` | Spam filter, vacation decision | **`002`**, `004`, `fine-tuning-classification`, `fine-tuning-SFT` |
+| **Unsupervised Learning** | Unlabeled inputs `x` only | Find clusters or structure | Customer grouping (k-means), PCA | — |
+| **Self-Supervised Learning** | Raw data (labels derived from `x`) | Predict masked/next part of data | Next-token prediction in LLMs | Foundation model pre-training |
+| **Reinforcement Learning** | States, actions, rewards | Maximize cumulative reward | AlphaGo, RLHF alignment | LLM post-training / alignment |
+
+> **What we are doing in `002`:** Because [`dataset.csv`](./dataset.csv) pairs each situation `(x₁, x₂, x₃)` with a known outcome `y_true` (`1` or `0`), this perceptron is a textbook example of **Supervised Learning — Binary Classification**. If we removed the `y_true` column, the neuron could no longer learn whether to go on vacation; we would be in unsupervised territory (for instance, grouping similar trip situations together without knowing the outcome).
+
 ## Step 1 — DATASET (Training Dataset)
 
 The blue box on the left is the raw material: a table of past decisions. Each row has two parts:
