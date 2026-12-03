@@ -1,5 +1,7 @@
 # Build a Large Language Model (From Scratch) — Guía paso a paso
 
+![Build an LLM from Scratch — 3 Stages](./images/llm_from_scratch_3_stages.png)
+
 Cuaderno práctico de estudio basado en el libro *Build a Large Language Model (From Scratch)* de **Sebastian Raschka** (Manning). Aquí resumimos la teoría de cada capítulo y describimos los scripts `.py` que vamos construyendo paso a paso.
 
 ---
