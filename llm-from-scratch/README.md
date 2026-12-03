@@ -4,6 +4,68 @@ Cuaderno práctico de estudio basado en el libro *Build a Large Language Model (
 
 ---
 
+## Hoja de ruta del estudio (Figura 1.9 / Figura 7.21)
+
+<table>
+  <thead>
+    <tr>
+      <th>Etapa (<em>Stage</em>)</th>
+      <th>Bloque</th>
+      <th>Capítulo del libro</th>
+      <th>Qué construimos</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td rowspan="3"><strong>STAGE 1: Building an LLM</strong><br><em>(Construcción del modelo)</em></td>
+      <td><strong>1)</strong> Data preparation &amp; sampling</td>
+      <td><strong>Capítulo 2</strong><br><em>Working with text data</em></td>
+      <td><em>Pipeline</em> completo de preparación de texto, tokenización y muestreo por ventana deslizante.</td>
+    </tr>
+    <tr>
+      <td><strong>2)</strong> Attention mechanism</td>
+      <td><strong>Capítulo 3</strong><br><em>Coding attention mechanisms</em></td>
+      <td>Mecanismos de auto-atención, atención causal y atención multicabezal desde cero.</td>
+    </tr>
+    <tr>
+      <td><strong>3)</strong> LLM architecture</td>
+      <td><strong>Capítulo 4</strong><br><em>Implementing a GPT model from scratch to generate text</em></td>
+      <td>Bloques Transformer, normalizaciones y conexiones residuales para la arquitectura completa tipo GPT.</td>
+    </tr>
+    <tr>
+      <td rowspan="4"><strong>STAGE 2: Foundation model</strong><br><em>(Preentrenamiento)</em></td>
+      <td><strong>4)</strong> Pretraining</td>
+      <td rowspan="4"><strong>Capítulo 5</strong><br><em>Pretraining on unlabeled data</em></td>
+      <td>Preentrenamiento base sobre datos sin etiquetar con un dataset pequeño didáctico.</td>
+    </tr>
+    <tr>
+      <td><strong>5)</strong> Training loop</td>
+      <td>Implementación paso a paso del bucle de entrenamiento y actualización de pesos.</td>
+    </tr>
+    <tr>
+      <td><strong>6)</strong> Model evaluation</td>
+      <td>Métricas de evaluación y seguimiento de la pérdida durante el entrenamiento.</td>
+    </tr>
+    <tr>
+      <td><strong>7)</strong> Load pretrained weights</td>
+      <td>Carga de pesos preentrenados reales (OpenAI) para evitar un coste computacional millonario.</td>
+    </tr>
+    <tr>
+      <td rowspan="2"><strong>STAGE 3: Fine-tuning</strong><br><em>(Especialización del modelo)</em></td>
+      <td><strong>8)</strong> Fine-tuning → Classifier<br><em>(Dataset with class labels)</em></td>
+      <td><strong>Capítulo 6</strong><br><em>Fine-tuning for classification</em></td>
+      <td>Ajuste del modelo base con datos etiquetados para convertirlo en un clasificador de texto (detector de <em>spam</em>).</td>
+    </tr>
+    <tr>
+      <td><strong>9)</strong> Fine-tuning → Personal assistant<br><em>(Instruction dataset)</em></td>
+      <td><strong>Capítulo 7</strong><br><em>Fine-tuning to follow instructions</em></td>
+      <td>Ajuste con pares instrucción-respuesta para actuar como asistente conversacional, cerrando el ciclo de la Figura 1.9.</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
 ## Capítulo 2: Trabajando con datos de texto
 
 Las secciones **2.1**, **2.2** y **2.3** del libro forman la primera parte del flujo de preparación de datos de un LLM: explican por qué el texto debe convertirse en números y cómo se pasa del texto sin procesar a los identificadores numéricos que alimentarán la capa de *embeddings*.
@@ -70,16 +132,16 @@ Raschka cierra la sección con una aclaración importante sobre cómo funcionan 
 | 0 | [`the-verdict.txt`](./the-verdict.txt) | Sección 2.2 | Texto completo del relato *"The Verdict"* (`20,479` caracteres) usado como corpus base. |
 | 1 | [`001-tokenizer.py`](./001-tokenizer.py) | Sección 2.2 (*Listing 2.1–2.2*) | Lee `the-verdict.txt`, aplica `re.split` para separar palabras y puntuación, filtra espacios y muestra el conteo (`4,690` tokens) y los primeros 30 tokens (`python3 001-tokenizer.py`). |
 | 2 | [`002-tokenizer2.py`](./002-tokenizer2.py) | Secciones 2.3–2.4 (*Listing 2.3–2.4*) | Define la clase `SimpleTokenizerV2` con `encode` y `decode`, reemplazando cualquier token fuera del vocabulario por <code>&lt;&#124;unk&#124;&gt;</code> para evitar `KeyError`. |
-| 3 | [`002-test-tokenizer2.py`](./002-test-tokenizer2.py) | Sección 2.4 | Construye el vocabulario desde `the-verdict.txt` añadiendo <code>&lt;&#124;endoftext&#124;&gt;</code> y <code>&lt;&#124;unk&#124;&gt;</code>, une dos frases con <code>&lt;&#124;endoftext&#124;&gt;</code> y ejecuta `encode` + `decode` (`python3 002-test-tokenizer2.py`). |
+| 3 | [`002-tokenizer2-test.py`](./002-tokenizer2-test.py) | Sección 2.4 | Construye el vocabulario desde `the-verdict.txt` añadiendo <code>&lt;&#124;endoftext&#124;&gt;</code> y <code>&lt;&#124;unk&#124;&gt;</code>, une dos frases con <code>&lt;&#124;endoftext&#124;&gt;</code> y ejecuta `encode` + `decode` (`python3 002-tokenizer2-test.py`). |
 
 ### Ejemplo de ejecución rápida
 
 ```bash
 python3 001-tokenizer.py
-python3 002-test-tokenizer2.py
+python3 002-tokenizer2-test.py
 ```
 
-Salida esperada de `002-test-tokenizer2.py`:
+Salida esperada de `002-tokenizer2-test.py`:
 
 ```text
 [1131, 5, 355, 1126, 628, 975, 10, 1130, 55, 988, 956, 984, 722, 988, 1131, 7]
@@ -88,7 +150,7 @@ Salida esperada de `002-test-tokenizer2.py`:
 
 #### Interpretación de la salida
 
-Esta salida muestra el ciclo completo de **codificación** (`encode`) y **decodificación** (`decode`) de `002-test-tokenizer2.py`:
+Esta salida muestra el ciclo completo de **codificación** (`encode`) y **decodificación** (`decode`) de `002-tokenizer2-test.py`:
 
 ##### 1. Primera línea: los *token IDs* (`tokenizer.encode(text)`)
 
