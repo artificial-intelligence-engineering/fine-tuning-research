@@ -210,7 +210,258 @@ Así, la palabra desconocida `"Akwirw ier"` no obtiene un ID nuevo, sino **una l
 
 ---
 
-En resumen: **GPT-2 no conoce todas las palabras del mundo, pero conoce todos los "átomos" (caracteres y bytes) con los que se puede escribir cualquier palabra**, y por eso ninguna palabra se queda sin representación numérica[2].
+En resumen: **GPT-2 no conoce todas las palabras del mundo, pero conoce todos los "átomos" (caracteres y bytes) con los que se puede escribir cualquier palabra**, y por eso ninguna palabra se queda sin representación numérica.
+
+---
+
+### CONCEPTO 6: *Data sampling with a sliding window* (Muestreo de datos con ventana deslizante)
+
+El siguiente paso para crear los embeddings del LLM es generar los pares de entrada–objetivo (input–target pairs) necesarios para entrenar un LLM.
+
+Los **pares de entrada y objetivo (*input–target pairs*)** son la pareja de datos `(x, y)` que se construye a partir de un texto para entrenar a un LLM en su tarea principal de preentrenamiento: **predecir el siguiente token**.
+
+#### 1. ¿Qué son los pares *input–target*?
+
+Son dos partes de información que se utilizan para entrenar al modelo:
+
+* **Input (`x`):** el fragmento de texto que le damos al modelo como entrada.
+* **Target (`y`):** lo que esperamos que el modelo prediga como respuesta.
+
+Es decir, le damos un fragmento de texto y le enseñamos cuál debería ser el siguiente elemento.
+
+#### 2. Ejemplo paso a paso
+
+Imagina que tenemos este texto:
+
+> `"El gato duerme en el sofá"`
+
+Para entrenar al modelo, dividimos el texto en fragmentos y construimos parejas de entrada y objetivo:
+
+| Input (`x`) | Target (`y`) |
+| :--- | :--- |
+| `El` | `gato` |
+| `El gato` | `duerme` |
+| `El gato duerme` | `en` |
+| `El gato duerme en` | `el` |
+| `El gato duerme en el` | `sofá` |
+
+**¿Qué está pasando aquí?**
+
+1. Le damos al modelo el texto `"El"`.
+2. El modelo debe aprender que la siguiente palabra es `"gato"`.
+3. Después le damos `"El gato"`.
+4. Debe aprender que la siguiente palabra es `"duerme"`.
+5. Repetimos el proceso con el resto del texto.
+
+Así aprende a predecir qué elemento viene a continuación.
+
+#### 3. ¿Cómo aprende realmente el LLM?
+
+```text
+INPUT (x):   "El gato duerme"
+                  │
+                  ▼
+LLM:         Calcula qué token tiene más probabilidades de venir después
+                  │
+                  ▼
+TARGET (y):  "en"   (compara predicción vs. objetivo y ajusta parámetros)
+```
+
+* El modelo compara su predicción con el objetivo correcto y ajusta sus parámetros para reducir el error.
+* Este proceso se repite millones o miles de millones de veces con cantidades enormes de texto.
+* Poco a poco, el modelo aprende patrones del lenguaje, gramática, relaciones entre palabras y conocimientos sobre el mundo.
+* **Recuerda:** aunque hablemos de *"predecir la siguiente palabra"*, técnicamente los LLMs predicen **el siguiente token**.
+
+#### 4. La regla del desplazamiento +1
+
+Esta forma de construir los pares *input–target* se conoce como la **regla del desplazamiento +1**, y permite generar automáticamente todos los ejemplos de entrenamiento a partir de texto sin etiquetar (*aprendizaje autosupervisado*):
+
+* El modelo recibe una secuencia de tokens (`x`).
+* El objetivo (`y`) contiene esa misma secuencia **desplazada 1 posición a la derecha** (el siguiente token correspondiente a cada posición).
+* El modelo intenta predecir esos tokens.
+* Se compara su predicción con el objetivo real y se ajustan sus parámetros.
+
+Entonces a que nos referimos con Data Sampling y Sliding Windows?
+
+Data Sampling y Sliding Windows son los dos conceptos que explican cómo preparamos los textos para entrenar un LLM y cómo obtenemos los ejemplos input–target que hemos visto anteriormente.
+
+#### 5. ¿Qué es Data Sampling?
+Data Sampling (muestreo de datos) consiste en seleccionar fragmentos de un conjunto de textos para utilizarlos durante el entrenamiento del modelo.
+
+Imagina que tenemos un libro de 1.000 páginas. No vamos a introducir todo el libro de golpe en el modelo.
+
+Lo que hacemos es:
+- Tenemos un conjunto de textos (dataset).
+- Convertimos esos textos en tokens (token IDs).
+- Seleccionamos fragmentos de esos tokens.
+- Utilizamos esos fragmentos para construir los pares input–target.
+Por tanto, el Data Sampling consiste en decidir qué fragmentos de datos vamos a utilizar para entrenar el modelo.
+
+#### 6. ¿Qué son Sliding Windows?
+Aquí viene la parte importante.
+
+Sliding Windows (ventanas deslizantes) es una técnica que permite dividir un texto largo en fragmentos más pequeños, utilizando una ventana de tamaño fijo que se va desplazando por el texto.
+
+#### 7. ¿Cómo se relacionan Sliding Windows y los pares input–target?
+¡Aquí conectamos todo lo anterior!
+
+Una vez que tenemos las ventanas, podemos construir los pares de entrada y objetivo mediante el desplazamiento +1.
+
+#### 8. Implementación sobre `the-verdict.txt`
+
+Implementemos ahora un cargador de datos (*data loader*) que extraiga los pares *input–target* a partir del conjunto de entrenamiento usando una ventana deslizante. Para empezar, tokenizamos todo el relato *"The Verdict"* con el tokenizador BPE (`tiktoken`):
+
+```python
+with open("the-verdict.txt", "r", encoding="utf-8") as f:
+    raw_text = f.read()
+
+enc_text = tokenizer.encode(raw_text)
+print(len(enc_text))
+```
+
+Al ejecutar este código obtenemos **`5145`**, que es el número total de tokens en el conjunto de entrenamiento tras aplicar el tokenizador BPE.
+
+A continuación, eliminamos los primeros 50 tokens del conjunto de datos con fines demostrativos, ya que produce un pasaje de texto algo más interesante en los pasos siguientes:
+
+```python
+enc_sample = enc_text[50:]
+```
+
+Una de las formas más sencillas e intuitivas de crear los pares *input–target* para la tarea de predicción de la siguiente palabra consiste en crear dos variables, `x` e `y`, donde `x` contiene los tokens de entrada e `y` contiene los objetivos (*targets*), que son las entradas desplazadas en `1`:
+
+```python
+context_size = 4
+x = enc_sample[:context_size]
+y = enc_sample[1:context_size+1]
+print(f"x: {x}")
+print(f"y:      {y}")
+```
+
+> El tamaño de contexto (`context_size`) determina cuántos tokens se incluyen en la entrada.
+
+Al ejecutar el código anterior se imprime la siguiente salida:
+
+```text
+x: [290, 4920, 2241, 287]
+y:      [4920, 2241, 287, 257]
+```
+
+Procesando las entradas junto con los objetivos (las entradas desplazadas una posición), podemos crear las tareas de predicción de la siguiente palabra de esta manera:
+
+```python
+for i in range(1, context_size+1):
+    context = enc_sample[:i]
+    desired = enc_sample[i]
+    print(context, "---->", desired)
+```
+
+El código imprime:
+
+```text
+[290] ----> 4920
+[290, 4920] ----> 2241
+[290, 4920, 2241] ----> 287
+[290, 4920, 2241, 287] ----> 257
+```
+
+Todo lo que aparece a la izquierda de la flecha (`---->`) corresponde a la entrada que recibiría un LLM, y el *token ID* del lado derecho representa el *token ID* objetivo que el LLM debe predecir. Repitamos el código anterior convirtiendo ahora los *token IDs* en texto:
+
+```python
+for i in range(1, context_size+1):
+    context = enc_sample[:i]
+    desired = enc_sample[i]
+    print(tokenizer.decode(context), "---->", tokenizer.decode([desired]))
+```
+
+Las siguientes salidas muestran cómo se ven las entradas y salidas en formato de texto:
+
+```text
+ and ---->  established
+ and established ---->  himself
+ and established himself ---->  in
+ and established himself in ---->  a
+```
+
+Con esto ya hemos creado los pares *input–target* que podemos utilizar para entrenar un LLM.
+
+#### 9. *Data Loader* eficiente con tensores PyTorch
+
+Solo queda una tarea más antes de poder convertir los tokens en *embeddings*: implementar un *data loader* eficiente que itere sobre el conjunto de datos de entrada y devuelva las entradas (*inputs*) y los objetivos (*targets*) como **tensores de PyTorch**, que pueden entenderse como arreglos multidimensionales.
+
+En concreto, nos interesa devolver dos tensores: un **tensor de entrada** que contiene el texto que ve el LLM y un **tensor objetivo** que incluye los objetivos que el LLM debe predecir. Aunque la figura muestra los tokens en formato de texto con fines ilustrativos, la implementación en código operará directamente sobre *token IDs*, ya que el método `encode` del tokenizador BPE realiza tanto la tokenización como la conversión a *token IDs* en un único paso.
+
+![Tensores Input-Target (Desplazamiento +1)](./images/input_target_tensors.png)
+
+##### ¿Qué es PyTorch?
+
+**PyTorch** es una biblioteca de Python (desarrollada inicialmente por Meta y hoy uno de los *frameworks* más utilizados en *Deep Learning*) que permite construir, entrenar y utilizar modelos de inteligencia artificial. Piensa en ella como una caja de herramientas para:
+
+* Crear redes neuronales.
+* Trabajar con datos y tensores.
+* Realizar operaciones matemáticas.
+* Entrenar modelos de *Machine Learning* y *Deep Learning*.
+* Utilizar GPU para acelerar los cálculos.
+
+##### ¿Qué relación tiene con los LLMs?
+
+Recuerda el flujo que hemos aprendido:
+
+1. Tenemos un conjunto de textos (*dataset*).
+2. Convertimos los textos en *tokens*.
+3. Aplicamos *Data Sampling* y *Sliding Windows*.
+4. Creamos los pares *Input–Target*.
+5. Entrenamos el modelo para predecir el siguiente token.
+
+PyTorch nos proporciona las herramientas para realizar esos cálculos y entrenar la red neuronal:
+
+```text
+Datos de entrenamiento (Tokens e Input–Target pairs)
+                      │
+                      ▼
+PyTorch (Realiza los cálculos, mide errores y ajusta los parámetros)
+                      │
+                      ▼
+Modelo entrenado (Aprende a predecir el siguiente token)
+```
+
+##### ¿Qué son los tensores (*Tensors*)?
+
+Un **tensor** es una estructura de datos que permite almacenar números y realizar operaciones matemáticas con ellos:
+
+* **Escalar:** un único número (`5`).
+* **Vector:** una lista de números (`[1, 2, 3]`).
+* **Matriz:** una tabla de números (2 dimensiones).
+* **Tensor multidimensional:** una estructura con tres o más dimensiones.
+
+En el entrenamiento de un LLM, todos los datos (lotes de *token IDs*, *embeddings*, pesos) se representan y procesan mediante tensores.
+
+##### Pequeño ejemplo en Python
+
+Así se crea un tensor utilizando PyTorch:
+
+```python
+import torch
+
+x = torch.tensor([1, 2, 3, 4])
+print(x)
+```
+
+```text
+tensor([1, 2, 3, 4])
+```
+
+También podemos realizar operaciones vectorizadas directamente sobre ellos:
+
+```python
+x = torch.tensor([1, 2, 3])
+y = x * 2
+print(y)
+```
+
+```text
+tensor([2, 4, 6])
+```
+
 
 ---
 
@@ -333,3 +584,40 @@ Hello, do you like tea? <|endoftext|> In the sunlit terraces of someunknownPlace
 * Al ejecutar `tokenizer.decode(integers)`, la frase se recupera **letra por letra sin pérdida alguna** (`Hello, do you like tea? <|endoftext|> In the sunlit terraces of someunknownPlace.`), superando la limitación de `<|unk|>` de `SimpleTokenizerV2`.
 
 ---
+
+### 5. [`004-sliding-window.py`](./004-sliding-window.py) — *Pares `input–target` con ventana deslizante* (*Sección 2.6, Figura 2.12*)
+
+* **Por qué se crea:** Pasar de tener una lista plana de *token IDs* a generar los pares supervisados `(x, y)` que realmente necesita un LLM para aprender a predecir el siguiente token.
+* **Qué demuestra / enseñanza:**
+  * Tokeniza `the-verdict.txt` completo con BPE (`5,145` tokens).
+  * Muestra cómo el desplazamiento `+1` (`y = enc_sample[1:context_size+1]`) convierte una única secuencia en múltiples tareas de predicción crecientes (`1`, `2`, `3`, `4` tokens de contexto).
+  * Visualiza tanto los IDs numéricos (`[290] ----> 4920`) como su equivalente decodificado (`and ----> established`).
+
+**Ejecución y salida:**
+
+```bash
+python3 004-sliding-window.py
+```
+
+```text
+Total BPE tokens: 5145
+x: [290, 4920, 2241, 287]
+y:      [4920, 2241, 287, 257]
+
+--- Pares input -> target (token IDs) ---
+[290] ----> 4920
+[290, 4920] ----> 2241
+[290, 4920, 2241] ----> 287
+[290, 4920, 2241, 287] ----> 257
+
+--- Pares input -> target (texto decodificado) ---
+ and ---->  established
+ and established ---->  himself
+ and established himself ---->  in
+ and established himself in ---->  a
+```
+
+**Interpretación de la salida:**
+
+* **`5145` tokens BPE:** es el tamaño total del relato *"The Verdict"* codificado con `gpt2` (algo mayor que los `4,690` tokens de `re.split` porque BPE incluye espacios y divide algunas palabras en subpalabras).
+* **`x` e `y` desplazados +1:** cada posición `i` de `y` es el token inmediatamente siguiente al prefijo `x[:i+1]` (por ejemplo, tras `and` (`290`) viene `established` (`4920`), tras `and established` viene `himself` (`2241`), etc.).
