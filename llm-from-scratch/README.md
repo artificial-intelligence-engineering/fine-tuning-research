@@ -72,14 +72,14 @@ Cuaderno práctico de estudio basado en el libro *Build a Large Language Model (
 
 Las secciones **2.1**, **2.2** y **2.3** del libro forman la primera parte del flujo de preparación de datos de un LLM: explican por qué el texto debe convertirse en números y cómo se pasa del texto sin procesar a los identificadores numéricos que alimentarán la capa de *embeddings*.
 
-### Referencia: Sección 2.1 — *Understanding word embeddings* (Comprender los *word embeddings*)
+### *Understanding word embeddings* (Comprender los *word embeddings*)
 
 * **Por qué hacen falta los *embeddings*:** Las redes neuronales profundas —incluidos los LLMs— no pueden procesar texto sin procesar directamente, ya que el texto es categórico e incompatible con las operaciones matemáticas usadas para implementar y entrenar estas redes. Por ello, es necesario representar las palabras como vectores de valores continuos mediante un proceso llamado **embedding**.
 * **Modelos específicos por tipo de dato:** Un *embedding* mapea objetos discretos (palabras, imágenes o documentos completos) a puntos dentro de un espacio vectorial continuo. Cada formato de datos (audio, vídeo o texto) requiere su propio modelo de *embedding*; un modelo diseñado para texto no sirve para audio ni vídeo.
 * **De Word2Vec a los LLMs:** Aunque existen *embeddings* de frases o documentos (muy usados en *retrieval-augmented generation*), los LLMs tipo GPT generan texto palabra a palabra, por lo que el libro se centra en *word embeddings*. En enfoques clásicos como **Word2Vec**, una red neuronal aprende *embeddings* prediciendo el contexto de una palabra (o viceversa), logrando que términos con significados similares aparezcan agrupados cerca en el espacio vectorial.
 * **Dimensionalidad y entrenamiento propio:** Los *word embeddings* pueden tener desde una hasta miles de dimensiones; una mayor dimensionalidad captura relaciones más sutiles a costa de eficiencia computacional. A diferencia de usar *embeddings* preentrenados fijos como Word2Vec, los LLMs suelen generar sus propios *embeddings* en la capa de entrada y **actualizarlos durante el entrenamiento** para optimizarlos específicamente para su tarea y sus datos.
 
-### Referencia: Sección 2.2 — *Tokenizing text* (Tokenizar el texto)
+### *Tokenizing text* (Tokenizar el texto)
 
 * **Qué es tokenizar:** Es el paso previo de preprocesamiento en el que el texto de entrada se divide en unidades individuales llamadas **tokens**, que corresponden a palabras individuales o caracteres especiales (incluidos los signos de puntuación).
 * **El conjunto de datos de ejemplo:** Para poder ejecutar los ejemplos en hardware de consumo en un tiempo razonable, el libro utiliza el relato de dominio público *"The Verdict"* de Edith Wharton ([`the-verdict.txt`](./the-verdict.txt)), que cuenta con **20,479 caracteres**.
@@ -89,7 +89,7 @@ Las secciones **2.1**, **2.2** y **2.3** del libro forman la primera parte del f
   * **Se eliminan los espacios en blanco:** Se filtran los elementos que son solo espacios (`item.strip()`) para reducir requisitos de memoria y cómputo, aunque en aplicaciones sensibles a la estructura exacta (como código Python con indentación) conviene conservarlos.
 * **Resultado:** Al aplicar este esquema a todo el relato *"The Verdict"*, se obtienen **4,690 tokens** (sin espacios en blanco).
 
-### Referencia: Sección 2.3 — *Converting tokens into token IDs* (Convertir tokens en *token IDs*)
+### *Converting tokens into token IDs* (Convertir tokens en *token IDs*)
 
 * **El paso intermedio hacia los *embeddings*:** Antes de convertir los tokens en vectores de *embedding*, es necesario transformar las cadenas de texto (*strings*) en números enteros llamados **token IDs**.
 * **Construcción del vocabulario:** Para asignar estos enteros de forma consistente, primero se construye un **vocabulario** tomando todos los tokens únicos del texto de entrenamiento (`set`), ordenándolos alfabéticamente (`sorted`) y asignando a cada token único un número entero consecutivo. En el caso de *"The Verdict"*, este diccionario tiene un tamaño (`vocab_size`) de **1,130 tokens únicos**.
@@ -99,7 +99,7 @@ Las secciones **2.1**, **2.2** y **2.3** del libro forman la primera parte del f
   * `decode`: convierte una lista de *token IDs* de vuelta a texto y usa `re.sub` para eliminar los espacios sobrantes antes de los signos de puntuación.
 * **Limitación descubierta:** `SimpleTokenizerV1` codifica y decodifica sin problema fragmentos del relato original, pero al probarlo con una frase que contiene palabras ausentes en *"The Verdict"* (como `"Hello, do you like tea?"`), lanza un `KeyError: 'Hello'`. Ese fallo es el motivo por el que en la **Sección 2.4** se introducen los tokens especiales (`<|unk|>` y `<|endoftext|>`) implementados en `SimpleTokenizerV2`.
 
-### Referencia: Sección 2.4 — *Adding special context tokens* (Añadir tokens de contexto especiales)
+### *Adding special context tokens* (Añadir tokens de contexto especiales)
 
 En esta sección se resuelve el fallo que provocaba `SimpleTokenizerV1` con palabras desconocidas y se explica cómo los tokens especiales ayudan al modelo a interpretar la estructura y los límites del texto.
 
@@ -125,6 +125,52 @@ Raschka cierra la sección con una aclaración importante sobre cómo funcionan 
 * **Solo usan `<|endoftext|>`:** El tokenizador de los modelos GPT no necesita `[BOS]`, `[EOS]` ni `[PAD]`, sino que simplifica todo usando únicamente `<|endoftext|>`. Este token cumple un papel equivalente a `[EOS]` y también se emplea como relleno (*padding*), ya que al entrenar por lotes se aplica una máscara para que el modelo no preste atención a los tokens de relleno (haciendo irrelevante qué token específico se use para rellenar).
 * **No usan `<|unk|>`:** Los modelos GPT tampoco utilizan un token `<|unk|>` para palabras fuera del vocabulario. En su lugar, recurren al algoritmo **Byte Pair Encoding (BPE)** (Sección 2.5), que descompone cualquier palabra desconocida en subpalabras o caracteres individuales.
 
+### *Byte pair encoding (BPE)* (tokens no conocidos)
+
+#### Estamos en el punto en que el tokenizador que ya no falla, pero pierde información
+
+Al principio construimos un tokenizador sencillo (`SimpleTokenizerV1`), pero tenía un problema grave: si le pasábamos una palabra que no estaba en su diccionario (como `"Hello"`), el programa lanzaba un error y se detenía (`KeyError`).
+
+Para que no se rompa, creamos **`SimpleTokenizerV2`** añadiendo el token especial **`<|unk|>`** (*unknown*). Ahora el tokenizador **no falla** cuando ve palabras nuevas como `"Hello"` o `"palace"`, pero las sustituye por el mismo comodín (`<|unk|>`, con el ID `1131`).
+
+**¿Cuál es el problema?** Que al hacer eso **perdemos el significado original**. Si luego decodificamos la frase, obtenemos:
+
+> `<|unk|>, do you like tea? <|endoftext|> In the sunlit terraces of the <|unk|>.`
+
+El modelo sabe que ahí había palabras desconocidas, pero no tiene ni idea de si eran `"Hello"` y `"palace"` o cualquier otra cosa.
+
+#### ¿Cómo arreglamos eso? Entra *Byte Pair Encoding (BPE)*
+
+Los modelos como **GPT-2, GPT-3 y el ChatGPT original** no usan `<|unk|>`. En su lugar utilizan **BPE**, que implementamos mediante la librería **`tiktoken`** (cargando el vocabulario de `gpt2`, que tiene **50,257 tokens** en total). Usamos una librería ya creada porque implementar desde cero el algoritmo BPE completo es complejo.
+
+La librería **`tiktoken`** es de código abierto y pertenece a OpenAI ([`github.com/openai/tiktoken`](https://github.com/openai/tiktoken)). Se utiliza como una implementación rápida del tokenizador **Byte Pair Encoding (BPE)** para modelos de OpenAI (como GPT-2, GPT-3 y el modelo original de ChatGPT).
+
+##### ¿Cómo funciona `tiktoken` en la práctica?
+
+1. **Motor en Rust con interfaz en Python:** Aunque se instala y se usa desde Python (`pip install tiktoken`), el algoritmo BPE está implementado por debajo en **Rust**, lo que la hace muy eficiente y rápida.
+2. **Carga de un vocabulario predefinido:** En lugar de construir un diccionario desde cero con tu texto, cargas una codificación ya entrenada —por ejemplo, `tiktoken.get_encoding("gpt2")`—. En el caso de GPT-2, ese vocabulario fijo contiene **50,257 tokens**, donde el token especial `<|endoftext|>` ocupa el último ID (`50256`).
+3. **Conversión directa en dos métodos (`encode` y `decode`):**
+   * **`encode`:** Toma una cadena de texto y realiza la tokenización y la conversión a números (*token IDs*) en un solo paso. Si el texto incluye tokens especiales como `<|endoftext|>`, se habilitan con el parámetro `allowed_special={"<|endoftext|>"}`.
+   * **`decode`:** Toma la lista de *token IDs* y reconstruye el texto original.
+4. **Manejo de palabras desconocidas mediante BPE:** Como su vocabulario se construyó partiendo de caracteres individuales y fusionando iterativamente las combinaciones más frecuentes en subpalabras y palabras, cuando `tiktoken` encuentra una palabra que no conoce entera, **la descompone en subpalabras más pequeñas o en caracteres individuales** que sí están en su vocabulario. Así evita usar `<|unk|>` y puede reconstruir exactamente cualquier texto al decodificar.
+
+Además de usarse para entrenar o ejecutar modelos tipo GPT, en aplicaciones prácticas también se emplea para **contar con exactitud cuántos tokens tiene un texto** o para **dividir documentos largos en fragmentos (*chunks*)** por número de tokens.
+
+Para entender cómo lo arregla por dentro, conviene separar **cómo se construye su diccionario** de **cómo lo usa después**:
+
+##### A. Cómo se construye el vocabulario BPE (una sola vez)
+
+1. **Empieza por lo más básico:** BPE mete en su diccionario todos los **caracteres individuales** (`"a"`, `"b"`, etc.).
+2. **Va pegando piezas frecuentes:** De forma iterativa, busca los pares de caracteres que aparecen juntos muy a menudo y los fusiona en **subpalabras** (por ejemplo, `"d"` y `"e"` se unen en `"de"`, muy común en inglés), y luego fusiona subpalabras frecuentes en palabras completas.
+
+##### B. Qué hace cuando llega una palabra nueva
+
+Cuando BPE se encuentra con una palabra que nunca ha visto (como `"someunknownPlace"` o la cadena inventada `"Akwirw ier"`), **no la reemplaza por `<|unk|>` ni crea un ID nuevo**:
+
+* **La trocea en piezas conocidas:** Como su vocabulario ya tiene subpalabras y todos los caracteres individuales de respaldo, descompone la palabra desconocida en **subpalabras más pequeñas o en letras sueltas que ya tienen su ID en el diccionario**.
+* **Ejemplo práctico (`"Akwirw ier"`):** En lugar de poner `<|unk|>`, BPE parte esa expresión en seis piezas que sí conoce: `"Ak"` (`33901`), `"w"` (`86`), `"ir"` (`343`), `"w"` (`86`), `" "` (`220`) e `"ier"` (`959`).
+* **Resultado:** Cuando decodificamos esa lista de números, recuperamos exactamente `"Akwirw ier"` sin perder ni una sola letra.
+
 ---
 
 ## Práctica paso a paso: scripts en este directorio
@@ -135,12 +181,22 @@ Raschka cierra la sección con una aclaración importante sobre cómo funcionan 
 | 1 | [`001-tokenizer.py`](./001-tokenizer.py) | Sección 2.2 (*Listing 2.1–2.2*) | Lee `the-verdict.txt`, aplica `re.split` para separar palabras y puntuación, filtra espacios y muestra el conteo (`4,690` tokens) y los primeros 30 tokens (`python3 001-tokenizer.py`). |
 | 2 | [`002-tokenizer2.py`](./002-tokenizer2.py) | Secciones 2.3–2.4 (*Listing 2.3–2.4*) | Define la clase `SimpleTokenizerV2` con `encode` y `decode`, reemplazando cualquier token fuera del vocabulario por <code>&lt;&#124;unk&#124;&gt;</code> para evitar `KeyError`. |
 | 3 | [`002-tokenizer2-test.py`](./002-tokenizer2-test.py) | Sección 2.4 | Construye el vocabulario desde `the-verdict.txt` añadiendo <code>&lt;&#124;endoftext&#124;&gt;</code> y <code>&lt;&#124;unk&#124;&gt;</code>, une dos frases con <code>&lt;&#124;endoftext&#124;&gt;</code> y ejecuta `encode` + `decode` (`python3 002-tokenizer2-test.py`). |
+| 4 | [`003-tiktoken.py`](./003-tiktoken.py) | Sección 2.5 | Carga el tokenizador BPE `gpt2` de `tiktoken` (`50,257` tokens), codifica texto con palabras desconocidas (`someunknownPlace`) y <code>&lt;&#124;endoftext&#124;&gt;</code> (`50256`) y lo decodifica íntegro (`python3 003-tiktoken.py`). |
 
 ### Ejemplo de ejecución rápida
 
 ```bash
 python3 001-tokenizer.py
 python3 002-tokenizer2-test.py
+python3 003-tiktoken.py
+```
+
+Salida esperada de `003-tiktoken.py`:
+
+```text
+tiktoken version: 0.14.0
+[15496, 11, 466, 345, 588, 8887, 30, 220, 50256, 554, 262, 4252, 18250, 8812, 2114, 286, 617, 34680, 27271, 13]
+Hello, do you like tea? <|endoftext|> In the sunlit terraces of someunknownPlace.
 ```
 
 Salida esperada de `002-tokenizer2-test.py`:
@@ -196,3 +252,4 @@ Token a token, la frase `"Hello, do you like tea? <|endoftext|> In the sunlit te
   * Sección 2.2: *Tokenizing text* (corpus `the-verdict.txt`)
   * Sección 2.3: *Converting tokens into token IDs* (*Listing 2.3*, `SimpleTokenizerV1`)
   * Sección 2.4: *Adding special context tokens* (*Listing 2.4*, `SimpleTokenizerV2`, `<|unk|>`, `<|endoftext|>`)
+  * Sección 2.5: *Byte pair encoding* (BPE con `tiktoken`, vocabulario `gpt2` de 50,257 tokens)
