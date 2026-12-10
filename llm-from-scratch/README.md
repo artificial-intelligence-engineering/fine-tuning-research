@@ -71,6 +71,22 @@ implementando la arquitectura de la ilustracion anterior.
 
 ---
 
+## Resumen de un LLM
+
+1. **Tokenización (El diccionario numérico)**
+   Las redes neuronales no entienden letras ni palabras, solo operan con números. El tokenizador actúa como un traductor inicial: trocea el texto en fragmentos llamados *tokens* (que pueden ser palabras completas, sílabas o signos de puntuación) y les asigna un identificador numérico único (*Token ID*) basado en un vocabulario predefinido. En esta fase aún no hay "inteligencia" ni significado; es simplemente una etiqueta numérica para poder introducir los datos en el sistema.
+
+2. **Token Embeddings (El mapa de significados)**
+   Aquí es donde los números cobran sentido. A través del entrenamiento con enormes cantidades de texto, el modelo construye una matriz (una especie de tabla de consulta gigante) donde cada *Token ID* se traduce a un vector: una lista larga de números que lo ubica en un espacio matemático multidimensional. En este espacio, la cercanía equivale a afinidad semántica; conceptos relacionados como *perro* y *animal* tienen coordenadas muy próximas entre sí, mientras que se sitúan lejos de conceptos como *avión* o *coche*, que forman su propio vecindario.
+
+3. **Positional Embeddings (La noción del orden)**
+   Los modelos modernos tipo *Transformer* leen toda la frase de golpe en lugar de palabra por palabra, lo que haría que perdieran la noción del orden. Para solucionar esto, se suma un segundo vector a cada *token embedding* que codifica su posición exacta o relativa dentro de la secuencia. Gracias a esta suma, el modelo distingue que `"el perro muerde al hombre"` y `"el hombre muerde al perro"` tienen estructuras e intenciones completamente distintas, aunque contengan exactamente los mismos tokens.
+
+4. **Self-Attention o Autoatención (La comprensión del contexto)**
+   Un *embedding* inicial le da a una palabra un significado estático y general, pero el lenguaje es ambiguo. La capa de autoatención permite que cada token "mire" y evalúe su relación con todos los demás tokens de la misma frase para enriquecer y ajustar su propio significado en tiempo real. Es el mecanismo que permite al modelo entender que en `"el hombre se sienta en el banco"` la palabra *banco* se relaciona con mobiliario (por el verbo *sentarse*), mientras que en `"va al banco a sacar dinero"` adquiere un matiz financiero.
+
+---
+
 ## Trabajando con datos de texto
 
 En estas secciones vamos a estudiar la primera parte del flujo de preparación de datos de un LLM: Se explica por qué el texto debe convertirse en números y cómo se pasa del texto sin procesar a los identificadores numéricos que alimentarán la capa de *embeddings*.
