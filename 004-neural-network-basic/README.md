@@ -143,7 +143,31 @@ Thanks to **non-linear activations** between layers, the meaning of weather can 
 
 ---
 
-## 5. Proposed Multi-Layer Architecture (35 Parameters)
+## 5. Why Straight Lines Fail: Linear vs. Curved Decision Boundaries
+
+To classify data, a model draws **decision boundaries**—invisible dividing lines (or surfaces) that separate one category from another.
+
+When the training data is arranged cleanly into uniform groups or distinct clusters, **linear functions** work well because straight lines are enough to separate every category:
+
+![Linear Decision Boundaries](./images/linear_decision_boundaries.png)
+
+However, real-world data is rarely that tidy. Imagine a dataset arranged in a **spiral** with three intertwined arms (yellow/orange, red, and gray circles). No matter how you tilt or shift straight lines, **linear functions cannot draw boundaries that follow the spiral**—many points always end up on the wrong side:
+
+![Spiral Dataset with Linear Decision Boundaries](./images/spiral_linear_boundaries.png)
+
+To solve this, we stack multiple layers of neurons together to form a **Deep Neural Network (DNN)**:
+
+![Deep Neural Network Architecture](./images/deep_neural_network_layers.png)
+
+Thanks to these stacked layers and their non-linear activations, the network can **bend the decision boundaries into smooth curves** instead of straight lines—wrapping cleanly around each arm of the spiral:
+
+![Spiral Dataset with Curved Decision Boundaries](./images/spiral_curved_boundaries.png)
+
+That is the fundamental reason why we add multiple layers of neurons in Deep Neural Networks: **each layer transforms the data so the network can carve curved, flexible decision boundaries** that a single linear neuron could never draw.
+
+---
+
+## 6. Proposed Multi-Layer Architecture (35 Parameters)
 
 A small feed-forward network (MLP) for `004` repeats the exact same neuron from `001`, stacked in layers so the output of one layer becomes the input to the next:
 
@@ -162,7 +186,7 @@ Hidden layers use **ReLU** (`max(0, z)`), and the output layer uses **Sigmoid** 
 
 ---
 
-## 6. Training & Comparison Plan
+## 7. Training & Comparison Plan
 
 Keeping the pure-Python approach from [`002-neuron-training-basic`](../002-neuron-training-basic/README.md), training a multi-layer network follows the same core loop:
 
